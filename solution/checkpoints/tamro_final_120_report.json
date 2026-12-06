@@ -1,0 +1,11 @@
+{
+  "algorithm": "TAMRO FINAL 120",
+  "verified_full_fitness": 3.8847529888153076,
+  "total_rounds": 20,
+  "trials_evaluated": 555,
+  "full30_measured": 114,
+  "elapsed_seconds": 6820.3,
+  "seed_source": "C:\\Users\\DIGITRON\\Desktop\\morphing-rovers-optimization\\solution\\results\\tamro_v6_best.npy",
+  "checkpoint": "C:\\Users\\DIGITRON\\Desktop\\morphing-rovers-optimization\\solution\\results\\tamro_final_120_best.npy",
+  "note": "Independent original algorithm; compare with public leaderboard only, no imported third-party vectors."
+}
