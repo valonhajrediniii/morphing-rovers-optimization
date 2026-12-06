@@ -1,0 +1,13 @@
+{
+  "algorithm": "TAMRO v8 (mask-focused coordinate trust-region and racing)",
+  "official_fitness": 3.8819382190704346,
+  "previous_record": 3.884752989,
+  "rounds": 27,
+  "evaluations": 584,
+  "full30": 458,
+  "official_checks": 72,
+  "wall_seconds": 10425.31,
+  "seed": "C:\\Users\\DIGITRON\\Desktop\\morphing-rovers-optimization\\solution\\results\\tamro_final_120_best.npy",
+  "checkpoint": "C:\\Users\\DIGITRON\\Desktop\\morphing-rovers-optimization\\solution\\results\\tamro_v8_best.npy",
+  "uses_third_party_vectors": false
+}
