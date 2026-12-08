@@ -53,7 +53,7 @@ The experiments were developed on **Windows, Python 3.12**, using **Git Bash**. 
 python -m venv .venv
 source .venv/Scripts/activate
 python -m pip install --upgrade pip
-python -m pip install numpy torch torchvision imageio matplotlib pillow
+python -m pip install -r requirements.txt
 ```
 
 On Linux/macOS, activate with `source .venv/bin/activate` instead. Install any *additional* packages required by your copy of the ESA reference simulator, following its upstream instructions.
@@ -82,7 +82,8 @@ morphing-rovers-optimization/
 │       └── tamro_v8_best.npy
 ├── run_v8.py
 ├── verify_v8.py
-└── README.md
+├── README.md
+└── requirements.txt
 ```
 
 Preserve any other files that the official ESA simulator requires. Its data paths are relative to the simulator directory; the provided runners already execute it from `external/esa/`. The directory `external/esa/` is intentionally excluded from Git tracking.
@@ -196,12 +197,55 @@ solution/
 run*.py                   # Version-specific optimizer launchers
 verify_v8.py              # Independent verification of submitted v8 result
 README.md                 # Single consolidated project guide
+requirements.txt          # Python dependencies
 external/esa/             # External ESA simulator/data (Git-ignored)
 ```
 
 Previous experiments and checkpoints are intentionally kept in Git so the progression is inspectable; **v8 is the submitted version**.
 
-## 8. Reproducibility and attribution
+## 8. Algorithmic complexity analysis
+
+TAMRO v8 is a **stochastic, time-budgeted metaheuristic**. The cost of generating a chromosome is distinct from the cost of evaluating its behavior in the ESA simulator.
+
+### 8.1 Notation
+
+| Symbol | Description | Value in the reported v8 experiment |
+| --- | --- | ---: |
+| `D` | Number of rover parameters | 19,133 |
+| `S` | Scenarios for a complete fitness evaluation | 30 |
+| `k` | Scenarios in the screening panel | 16 |
+| `B` | Maximum candidate trials per round | 22 |
+| `E` | Maximum elite chromosomes retained | 8 |
+| `R` | Completed search rounds | 27 |
+| `T_s` | Cost of simulating one ESA scenario | Depends on the simulator and terrain |
+
+### 8.2 Candidate generation and validity checks
+
+Each operator copies the incumbent chromosome, modifies a small number of coordinates (for example, a single mask value, a patch, or sparse neural weights), and repairs/clips the complete vector to ESA bounds. Because copying, clipping, and validity checking traverse the vector, the **per-candidate Python-side cost is `O(D)` time** and `O(D)` space for its chromosome, even when the mutation itself is sparse.
+
+### 8.3 Evaluation and scenario racing
+
+- **Direct full evaluation:** mask single-coordinate mutations and selected other candidates are tested over all `S = 30` scenarios; cost approximately `O(S × T_s)` per candidate.
+- **Screening:** other candidates are first evaluated on a representative subset of `k = 16` scenarios; cost approximately `O(k × T_s)` each.
+- **Finalists:** selected screened candidates complete the remaining `S − k` scenarios, reusing cached subset scores rather than repeating those scenarios.
+- **Independent confirmation:** a candidate that appears to beat the incumbent is checked again with the original ESA `udp.fitness()` before its chromosome is accepted; this adds approximately `O(S × T_s)`.
+
+Let `N_d` denote directly full-evaluated candidates, `N_q` screened candidates, `N_f` screened candidates subsequently completed to full fitness, `N_a` independent ESA confirmation calls, and `N = N_d + N_q` total completed candidate evaluations. A high-level cost model is:
+
+```text
+Time = O(N·D + R·(S log S + B log B)
+         + [N_d·S + N_q·k + N_f·(S-k) + N_a·S]·T_s)
+```
+
+The model counts the simulator as a separate cost because its physical simulation and neural-controller computation depend on scenario details. The `T_s` term **must not be interpreted as constant time for all possible problem sizes**. In practice, ESA evaluations dominate the wall-clock runtime.
+
+### 8.4 Space complexity and measured runtime
+
+During a round, the optimizer stores at most `B` candidates, up to `E` elite chromosomes, the incumbent, and up to `S` cached scenario results per evaluated candidate. Excluding the simulator's internal memory usage and files accumulated on disk, the approximate **working-memory complexity is `O((B + E)·D + B·S)`**.
+
+The measured TAMRO v8 run completed **27 rounds**, evaluated **584 candidates**, recorded **458 complete 30-scenario evaluations**, and ran for about **173.76 minutes**. Its best score was **3.881938219**, independently re-evaluated using `python verify_v8.py`. This is experimental performance, not a worst-case guarantee; a new stochastic run may produce a different result.
+
+## 9. Reproducibility and attribution
 
 - **Evaluator:** The original ESA SpOC-2 *Morphing Rovers* simulator. Evaluation logic and datasets are not modified to obtain the reported fitness.
 - **Student implementation:** The TAMRO search strategies and submitted checkpoint were developed and evaluated within this project. No third-party winning chromosome is presented as the student result.
