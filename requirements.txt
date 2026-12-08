@@ -1,0 +1,8 @@
+# Python dependencies used by the TAMRO experiments (Python 3.12)
+# ESA SpOC-2 reference simulator and terrain data are installed separately.
+numpy
+torch
+torchvision
+imageio
+matplotlib
+Pillow
